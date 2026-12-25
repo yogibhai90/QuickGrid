@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private bool _allowClose;
     private int _selected = -1;
     private readonly List<WpfButton> _tiles = new();
+    private Point _dragStart;
 
     public MainWindow() { InitializeComponent(); }
 
@@ -55,6 +56,9 @@ public partial class MainWindow : Window
         menu.Items.Add("Exit", null, (_, _) => ExitApp());
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => ShowLauncher();
+        ShortcutGrid.AllowDrop = true;
+        ShortcutGrid.PreviewDragOver += Grid_PreviewDragOver;
+        ShortcutGrid.Drop += Grid_Drop;
         BuildGrid();
         Hide();
     }
@@ -157,6 +161,8 @@ public partial class MainWindow : Window
             Grid.SetRowSpan(b, Math.Clamp(item.RowSpan, 1, _settings.Rows - item.Row));
             Grid.SetColumnSpan(b, Math.Clamp(item.ColumnSpan, 1, _settings.Columns - item.Column));
             b.Click += (_, _) => OpenShortcut(item);
+            b.PreviewMouseLeftButtonDown += (_, args) => _dragStart = args.GetPosition(this);
+            b.PreviewMouseMove += Tile_PreviewMouseMove;
             b.ContextMenu = new ContextMenu();
             var edit = new MenuItem { Header = "Edit" }; edit.Click += (_, _) => EditShortcut(item);
             var del = new MenuItem { Header = "Delete" }; del.Click += (_, _) => { _settings.Shortcuts.Remove(item); SaveAndRebuild(); };
@@ -168,7 +174,7 @@ public partial class MainWindow : Window
     private UIElement MakeTileContent(ShortcutItem item)
     {
         var sp = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = System.Windows.VerticalAlignment.Center };
-        var icon = new WpfImage { Width = 30, Height = 30, Margin = new Thickness(0, 0, 0, 6), Source = GetIcon(item.Target) };
+        var icon = new WpfImage { Width = 30, Height = 30, Margin = new Thickness(0, 0, 0, 6), Source = GetShortcutIcon(item) };
         sp.Children.Add(icon);
         sp.Children.Add(new TextBlock { Text = item.Name, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxHeight = 38, Foreground = new SolidColorBrush(WpfColor.FromRgb(55, 65, 85)) });
         if (item.Kind == "Website") _ = LoadWebsiteIconAsync(item.Target, icon);
@@ -257,6 +263,32 @@ public partial class MainWindow : Window
         return ".ico";
     }
 
+    private ImageSource GetShortcutIcon(ShortcutItem item)
+    {
+        if (item.Kind == "Folder")
+            return VectorIcon("M2,6 L9,6 L11,8 L22,8 L22,19 L2,19 Z", "#F4B942", "#C88718");
+        if (item.Kind == "File")
+        {
+            string ext = Path.GetExtension(item.Target).ToLowerInvariant();
+            if (new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".heic" }.Contains(ext))
+                return VectorIcon("M3,3 L21,3 L21,21 L3,21 Z M4,17 L9,11 L12,14 L15,10 L20,17 Z M16,7 A1.5,1.5 0 1 0 19,7 A1.5,1.5 0 1 0 16,7", "#70B7E8", "#2875B7");
+            if (new[] { ".mp4", ".m4v", ".mov", ".avi", ".mkv", ".wmv", ".webm", ".mpeg", ".mpg" }.Contains(ext))
+                return VectorIcon("M3,5 Q3,3 5,3 L19,3 Q21,3 21,5 L21,19 Q21,21 19,21 L5,21 Q3,21 3,19 Z M10,8 L17,12 L10,16 Z", "#8B83D8", "#5549A8");
+        }
+        if (item.Kind == "Website")
+            return VectorIcon("M12,1 A11,11 0 1 0 12,23 A11,11 0 1 0 12,1 M3,12 L21,12 M12,1 C6,7 6,17 12,23 M12,1 C18,7 18,17 12,23", "#315DEB", "#2446B0");
+        return GetIcon(item.Target);
+    }
+
+    private static ImageSource VectorIcon(string geometry, string fill, string stroke)
+    {
+        var drawing = new GeometryDrawing(new SolidColorBrush((WpfColor)ColorConverter.ConvertFromString(fill)),
+            new Pen(new SolidColorBrush((WpfColor)ColorConverter.ConvertFromString(stroke)), 1.1), Geometry.Parse(geometry));
+        var image = new DrawingImage(drawing);
+        image.Freeze();
+        return image;
+    }
+
     private ImageSource GetIcon(string path)
     {
         try
@@ -268,7 +300,42 @@ public partial class MainWindow : Window
             }
         }
         catch { }
-        return new DrawingImage(new GeometryDrawing(new SolidColorBrush(WpfColor.FromRgb(49, 93, 235)), null, Geometry.Parse("M12,1 A11,11 0 1 0 12,23 A11,11 0 1 0 12,1 M3,12 L21,12 M12,1 C6,7 6,17 12,23 M12,1 C18,7 18,17 12,23")));
+        return VectorIcon("M12,1 A11,11 0 1 0 12,23 A11,11 0 1 0 12,1 M3,12 L21,12 M12,1 C6,7 6,17 12,23 M12,1 C18,7 18,17 12,23", "#315DEB", "#2446B0");
+    }
+
+    private void Tile_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || sender is not WpfButton tile) return;
+        Point current = e.GetPosition(this);
+        if (Math.Abs(current.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(current.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        if (tile.Tag is ShortcutItem item)
+            System.Windows.DragDrop.DoDragDrop(tile, item.Id.ToString(), DragDropEffects.Move);
+    }
+
+    private void Grid_PreviewDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(string)) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void Grid_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(typeof(string)) || !Guid.TryParse(e.Data.GetData(typeof(string)) as string, out var id)) return;
+        var item = _settings.Shortcuts.FirstOrDefault(x => x.Id == id);
+        if (item == null) return;
+        Point point = e.GetPosition(ShortcutGrid);
+        int row = Math.Clamp((int)(point.Y / Math.Max(1, ShortcutGrid.ActualHeight) * _settings.Rows), 0, _settings.Rows - 1);
+        int col = Math.Clamp((int)(point.X / Math.Max(1, ShortcutGrid.ActualWidth) * _settings.Columns), 0, _settings.Columns - 1);
+        int height = Math.Max(1, item.RowSpan), width = Math.Max(1, item.ColumnSpan);
+        if (row + height > _settings.Rows || col + width > _settings.Columns) return;
+        bool occupied = _settings.Shortcuts.Where(x => x.Id != id).Any(x =>
+            row < x.Row + Math.Max(1, x.RowSpan) && row + height > x.Row &&
+            col < x.Column + Math.Max(1, x.ColumnSpan) && col + width > x.Column);
+        if (occupied) return;
+        item.Row = row; item.Column = col;
+        SaveAndRebuild();
+        e.Handled = true;
     }
 
     private void OpenShortcut(ShortcutItem item)
