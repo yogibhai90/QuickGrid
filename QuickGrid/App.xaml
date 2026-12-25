@@ -1,0 +1,7 @@
+<Application x:Class="QuickGrid.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" StartupUri="MainWindow.xaml">
+  <Application.Resources>
+    <SolidColorBrush x:Key="AccentBrush" Color="#315DEB"/>
+    <SolidColorBrush x:Key="InkBrush" Color="#293247"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#8791A2"/>
+  </Application.Resources>
+</Application>

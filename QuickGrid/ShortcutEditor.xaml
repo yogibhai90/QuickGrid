@@ -1,0 +1,18 @@
+<Window x:Class="QuickGrid.ShortcutEditor" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Shortcut" Width="430" Height="470" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Background="#F3F6FA">
+ <Border Margin="16" Padding="20" Background="White" CornerRadius="18">
+  <StackPanel>
+   <TextBlock Text="Shortcut details" FontSize="21" FontWeight="SemiBold" Foreground="#293247" Margin="0,0,0,16"/>
+   <TextBlock Text="Name"/><TextBox x:Name="NameBox" Margin="0,4,0,10" Padding="8"/>
+   <TextBlock Text="Type"/><ComboBox x:Name="KindBox" Margin="0,4,0,10" Padding="6" SelectedIndex="0"><ComboBoxItem Content="App"/><ComboBoxItem Content="Folder"/><ComboBoxItem Content="File"/><ComboBoxItem Content="Website"/></ComboBox>
+   <TextBlock Text="Path or website address"/><DockPanel Margin="0,4,0,10"><Button Content="Browse…" DockPanel.Dock="Right" Padding="12,5" Click="Browse_Click"/><TextBox x:Name="TargetBox" Padding="8"/></DockPanel>
+   <Grid Margin="0,4,0,10"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <StackPanel Grid.Column="0"><TextBlock Text="Row"/><TextBox x:Name="RowBox" Text="1" Padding="7" Margin="0,4,5,0"/></StackPanel>
+    <StackPanel Grid.Column="1"><TextBlock Text="Column"/><TextBox x:Name="ColumnBox" Text="1" Padding="7" Margin="0,4,5,0"/></StackPanel>
+    <StackPanel Grid.Column="2"><TextBlock Text="Height"/><TextBox x:Name="RowSpanBox" Text="1" Padding="7" Margin="0,4,5,0"/></StackPanel>
+    <StackPanel Grid.Column="3"><TextBlock Text="Width"/><TextBox x:Name="ColumnSpanBox" Text="1" Padding="7" Margin="0,4,0,0"/></StackPanel>
+   </Grid>
+   <TextBlock Text="Grid positions start at 1. Spans let a shortcut occupy multiple cells." Foreground="#8791A2" TextWrapping="Wrap" Margin="0,0,0,16"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Content="Cancel" Padding="16,8" Margin="0,0,8,0" IsCancel="True"/><Button Content="Save" Padding="20,8" Background="#315DEB" Foreground="White" BorderThickness="0" IsDefault="True" Click="Save_Click"/></StackPanel>
+  </StackPanel>
+ </Border>
+</Window>
