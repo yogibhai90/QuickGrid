@@ -504,13 +504,13 @@ public partial class MainWindow : Window
 
         p.Children.Add(new TextBlock { Text = "Telegram Desktop executable", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 4) });
         var telegramPath = new WpfTextBox { Text = _settings.TelegramExePath, Padding = new Thickness(7) };
-        var telegramBrowse = new WpfButton { Content = "Browse…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        var telegramBrowse = new WpfButton { Content = "Browse…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
         telegramBrowse.Click += (_, _) => { var fd = new Microsoft.Win32.OpenFileDialog { Title = "Select Telegram.exe", Filter = "Telegram executable|Telegram.exe|Applications (*.exe)|*.exe" }; if (fd.ShowDialog(d) == true) telegramPath.Text = fd.FileName; };
         p.Children.Add(telegramPath); p.Children.Add(telegramBrowse);
 
         p.Children.Add(new TextBlock { Text = "OneNote desktop executable", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
         var oneNotePath = new WpfTextBox { Text = _settings.OneNoteExePath, Padding = new Thickness(7) };
-        var oneNoteBrowse = new WpfButton { Content = "Browse…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        var oneNoteBrowse = new WpfButton { Content = "Browse…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
         oneNoteBrowse.Click += (_, _) => { var fd = new Microsoft.Win32.OpenFileDialog { Title = "Select ONENOTE.EXE", Filter = "OneNote executable|ONENOTE.EXE|Applications (*.exe)|*.exe" }; if (fd.ShowDialog(d) == true) oneNotePath.Text = fd.FileName; };
         p.Children.Add(oneNotePath); p.Children.Add(oneNoteBrowse);
         p.Children.Add(new TextBlock { Text = "If QuickGrid cannot detect either app automatically, browse to its .exe file here. The paths are saved on this PC.", Foreground = WpfBrushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
