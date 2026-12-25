@@ -285,7 +285,7 @@ public partial class MainWindow : Window
 
     private static ImageSource VectorIcon(string geometry, string fill, string stroke)
     {
-        var drawing = new GeometryDrawing(new SolidColorBrush((WpfColor)System.Windows.Media.System.Windows.Media.ColorConverter.ConvertFromString(fill)),
+        var drawing = new GeometryDrawing(new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(fill)),
             new System.Windows.Media.Pen(new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(stroke)), 1.1), Geometry.Parse(geometry));
         var image = new DrawingImage(drawing);
         image.Freeze();
@@ -313,7 +313,7 @@ public partial class MainWindow : Window
         if (Math.Abs(current.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(current.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         if (tile.Tag is ShortcutItem item)
-            System.Windows.DragDrop.DoDragDrop(tile, item.Id.ToString(), System.Windows.System.Windows.DragDropEffects.Move);
+            System.Windows.DragDrop.DoDragDrop(tile, item.Id.ToString(), System.Windows.DragDropEffects.Move);
     }
 
     private void Grid_PreviewDragOver(object sender, WpfDragEventArgs e)
