@@ -322,7 +322,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void Grid_Drop(object sender, DragEventArgs e)
+    private void Grid_Drop(object sender, WpfDragEventArgs e)
     {
         if (!e.Data.GetDataPresent(typeof(string)) || !Guid.TryParse(e.Data.GetData(typeof(string)) as string, out var id)) return;
         var item = _settings.Shortcuts.FirstOrDefault(x => x.Id == id);
