@@ -285,8 +285,8 @@ public partial class MainWindow : Window
 
     private static ImageSource VectorIcon(string geometry, string fill, string stroke)
     {
-        var drawing = new GeometryDrawing(new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(fill)),
-            new System.Windows.Media.Pen(new SolidColorBrush((WpfColor)ColorConverter.ConvertFromString(stroke)), 1.1), Geometry.Parse(geometry));
+        var drawing = new GeometryDrawing(new SolidColorBrush((WpfColor)System.Windows.Media.System.Windows.Media.ColorConverter.ConvertFromString(fill)),
+            new System.Windows.Media.Pen(new SolidColorBrush((WpfColor)System.Windows.Media.ColorConverter.ConvertFromString(stroke)), 1.1), Geometry.Parse(geometry));
         var image = new DrawingImage(drawing);
         image.Freeze();
         return image;
@@ -313,12 +313,12 @@ public partial class MainWindow : Window
         if (Math.Abs(current.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(current.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         if (tile.Tag is ShortcutItem item)
-            System.Windows.DragDrop.DoDragDrop(tile, item.Id.ToString(), System.Windows.DragDropEffects.Move);
+            System.Windows.DragDrop.DoDragDrop(tile, item.Id.ToString(), System.Windows.System.Windows.DragDropEffects.Move);
     }
 
     private void Grid_PreviewDragOver(object sender, WpfDragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(typeof(string)) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Effects = e.Data.GetDataPresent(typeof(string)) ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
         e.Handled = true;
     }
 
