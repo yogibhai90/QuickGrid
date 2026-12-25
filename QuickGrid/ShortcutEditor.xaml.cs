@@ -18,7 +18,7 @@ public partial class ShortcutEditor : Window
     {
         var kind=(KindBox.SelectedItem as ComboBoxItem)?.Content?.ToString();
         if(kind=="Folder") { using var d=new System.Windows.Forms.FolderBrowserDialog(); if(d.ShowDialog()==System.Windows.Forms.DialogResult.OK) TargetBox.Text=d.SelectedPath; }
-        else { var d=new OpenFileDialog(); if(d.ShowDialog()==true) TargetBox.Text=d.FileName; }
+        else { var d=new Microsoft.Win32.OpenFileDialog(); if(d.ShowDialog()==true) TargetBox.Text=d.FileName; }
     }
     private void Save_Click(object sender, RoutedEventArgs e)
     {
