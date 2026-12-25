@@ -6,5 +6,7 @@ public sealed class AppSettings
     public string Hotkey { get; set; } = "Ctrl + Alt + Space";
     // Auto, Edge, Chrome, Firefox, Default
     public string Browser { get; set; } = "Default";
+    public string TelegramExePath { get; set; } = "";
+    public string OneNoteExePath { get; set; } = "";
     public List<ShortcutItem> Shortcuts { get; set; } = new();
 }
