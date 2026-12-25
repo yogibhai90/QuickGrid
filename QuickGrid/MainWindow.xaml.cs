@@ -21,6 +21,9 @@ using WpfBrushes = System.Windows.Media.Brushes;
 using WpfImage = System.Windows.Controls.Image;
 using WpfTextBox = System.Windows.Controls.TextBox;
 using WpfComboBox = System.Windows.Controls.ComboBox;
+using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
+using WpfDragEventArgs = System.Windows.DragEventArgs;
+using WpfPoint = System.Windows.Point;
 
 namespace QuickGrid;
 
@@ -40,7 +43,7 @@ public partial class MainWindow : Window
     private bool _allowClose;
     private int _selected = -1;
     private readonly List<WpfButton> _tiles = new();
-    private Point _dragStart;
+    private WpfPoint _dragStart;
 
     public MainWindow() { InitializeComponent(); }
 
@@ -303,17 +306,17 @@ public partial class MainWindow : Window
         return VectorIcon("M12,1 A11,11 0 1 0 12,23 A11,11 0 1 0 12,1 M3,12 L21,12 M12,1 C6,7 6,17 12,23 M12,1 C18,7 18,17 12,23", "#315DEB", "#2446B0");
     }
 
-    private void Tile_PreviewMouseMove(object sender, MouseEventArgs e)
+    private void Tile_PreviewMouseMove(object sender, WpfMouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || sender is not WpfButton tile) return;
-        Point current = e.GetPosition(this);
+        WpfPoint current = e.GetPosition(this);
         if (Math.Abs(current.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(current.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         if (tile.Tag is ShortcutItem item)
             System.Windows.DragDrop.DoDragDrop(tile, item.Id.ToString(), DragDropEffects.Move);
     }
 
-    private void Grid_PreviewDragOver(object sender, DragEventArgs e)
+    private void Grid_PreviewDragOver(object sender, WpfDragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(typeof(string)) ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
@@ -324,7 +327,7 @@ public partial class MainWindow : Window
         if (!e.Data.GetDataPresent(typeof(string)) || !Guid.TryParse(e.Data.GetData(typeof(string)) as string, out var id)) return;
         var item = _settings.Shortcuts.FirstOrDefault(x => x.Id == id);
         if (item == null) return;
-        Point point = e.GetPosition(ShortcutGrid);
+        WpfPoint point = e.GetPosition(ShortcutGrid);
         int row = Math.Clamp((int)(point.Y / Math.Max(1, ShortcutGrid.ActualHeight) * _settings.Rows), 0, _settings.Rows - 1);
         int col = Math.Clamp((int)(point.X / Math.Max(1, ShortcutGrid.ActualWidth) * _settings.Columns), 0, _settings.Columns - 1);
         int height = Math.Max(1, item.RowSpan), width = Math.Max(1, item.ColumnSpan);
