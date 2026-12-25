@@ -341,10 +341,108 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    private static bool IsTelegramLink(string target) =>
+        Uri.TryCreate(target, UriKind.Absolute, out var uri) &&
+        (uri.Host.Equals("t.me", StringComparison.OrdinalIgnoreCase) ||
+         uri.Host.Equals("www.t.me", StringComparison.OrdinalIgnoreCase) ||
+         uri.Host.Equals("telegram.me", StringComparison.OrdinalIgnoreCase) ||
+         uri.Scheme.Equals("tg", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsOneNoteLink(string target) =>
+        target.StartsWith("onenote:", StringComparison.OrdinalIgnoreCase) ||
+        (Uri.TryCreate(target, UriKind.Absolute, out var uri) &&
+         (uri.Host.EndsWith("onenote.com", StringComparison.OrdinalIgnoreCase) ||
+          uri.Host.Equals("onenote.officeapps.live.com", StringComparison.OrdinalIgnoreCase)));
+
+    private static string? FindRegisteredApp(string appName)
+    {
+        try
+        {
+            foreach (var root in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine })
+            {
+                foreach (var view in new[] { Microsoft.Win32.RegistryView.Registry64, Microsoft.Win32.RegistryView.Registry32 })
+                {
+                    using var baseKey = Microsoft.Win32.RegistryKey.OpenBaseKey(root == Microsoft.Win32.Registry.CurrentUser ? Microsoft.Win32.RegistryHive.CurrentUser : Microsoft.Win32.RegistryHive.LocalMachine, view);
+                    using var key = baseKey.OpenSubKey($@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{appName}");
+                    var path = key?.GetValue(null) as string;
+                    if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) return path;
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private string? DetectTelegram()
+    {
+        if (File.Exists(_settings.TelegramExePath)) return _settings.TelegramExePath;
+        var registered = FindRegisteredApp("Telegram.exe");
+        if (registered != null) return registered;
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var candidates = new[] {
+            Path.Combine(local, "Programs", "Telegram Desktop", "Telegram.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Telegram Desktop", "Telegram.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Telegram Desktop", "Telegram.exe")
+        };
+        return candidates.FirstOrDefault(File.Exists);
+    }
+
+    private string? DetectOneNote()
+    {
+        if (File.Exists(_settings.OneNoteExePath)) return _settings.OneNoteExePath;
+        var registered = FindRegisteredApp("ONENOTE.EXE");
+        if (registered != null) return registered;
+        var roots = new[] {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)
+        };
+        foreach (var root in roots)
+        {
+            var office = Path.Combine(root, "Microsoft Office");
+            if (!Directory.Exists(office)) continue;
+            try
+            {
+                var found = Directory.GetFiles(office, "ONENOTE.EXE", SearchOption.AllDirectories).FirstOrDefault();
+                if (found != null) return found;
+            }
+            catch { }
+        }
+        return null;
+    }
+
+    private bool TryOpenWithDesktopApp(string exe, string target)
+    {
+        if (!File.Exists(exe)) return false;
+        var start = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true };
+        start.ArgumentList.Add(target);
+        System.Diagnostics.Process.Start(start);
+        return true;
+    }
+
     private void OpenShortcut(ShortcutItem item)
     {
         try
         {
+            if (IsTelegramLink(item.Target))
+            {
+                var telegram = DetectTelegram();
+                if (telegram != null && TryOpenWithDesktopApp(telegram, item.Target)) { Hide(); return; }
+                var answer = System.Windows.MessageBox.Show(
+                    "QuickGrid couldn't find Telegram Desktop. Set Telegram.exe in Settings, or open this link in your browser?",
+                    "Telegram app not found", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (answer == MessageBoxResult.Yes) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(item.Target) { UseShellExecute = true });
+                return;
+            }
+            if (IsOneNoteLink(item.Target))
+            {
+                var oneNote = DetectOneNote();
+                if (oneNote != null && TryOpenWithDesktopApp(oneNote, item.Target)) { Hide(); return; }
+                var answer = System.Windows.MessageBox.Show(
+                    "QuickGrid couldn't find the OneNote desktop app. Set ONENOTE.EXE in Settings, or open this link in your browser?",
+                    "OneNote app not found", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (answer == MessageBoxResult.Yes) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(item.Target) { UseShellExecute = true });
+                return;
+            }
             if (item.Kind == "Website" && !string.Equals(_settings.Browser, "Default", StringComparison.OrdinalIgnoreCase))
             {
                 string? exe = _settings.Browser switch { "Edge" => "msedge.exe", "Chrome" => "chrome.exe", "Firefox" => "firefox.exe", _ => null };
@@ -377,7 +475,7 @@ public partial class MainWindow : Window
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var d = new Window { Title = "QuickGrid settings", Width = 390, Height = 390, WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this, Background = WpfBrushes.White };
+        var d = new Window { Title = "QuickGrid settings", Width = 470, Height = 650, WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this, Background = WpfBrushes.White, ResizeMode = ResizeMode.CanResize };
         var p = new StackPanel { Margin = new Thickness(20) };
         p.Children.Add(new TextBlock { Text = "Grid rows", Margin = new Thickness(0, 0, 0, 4) });
         var rows = new WpfTextBox { Text = _settings.Rows.ToString(), Padding = new Thickness(7) }; p.Children.Add(rows);
@@ -403,6 +501,20 @@ public partial class MainWindow : Window
         };
         p.Children.Add(hotkey);
         p.Children.Add(new TextBlock { Text = "Use Ctrl, Alt, Shift or Win with a key. If another app uses the combination, choose a different one.", Foreground = WpfBrushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+
+        p.Children.Add(new TextBlock { Text = "Telegram Desktop executable", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 4) });
+        var telegramPath = new WpfTextBox { Text = _settings.TelegramExePath, Padding = new Thickness(7) };
+        var telegramBrowse = new WpfButton { Content = "Browse…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        telegramBrowse.Click += (_, _) => { var fd = new Microsoft.Win32.OpenFileDialog { Title = "Select Telegram.exe", Filter = "Telegram executable|Telegram.exe|Applications (*.exe)|*.exe" }; if (fd.ShowDialog(d) == true) telegramPath.Text = fd.FileName; };
+        p.Children.Add(telegramPath); p.Children.Add(telegramBrowse);
+
+        p.Children.Add(new TextBlock { Text = "OneNote desktop executable", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
+        var oneNotePath = new WpfTextBox { Text = _settings.OneNoteExePath, Padding = new Thickness(7) };
+        var oneNoteBrowse = new WpfButton { Content = "Browse…", Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 5, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        oneNoteBrowse.Click += (_, _) => { var fd = new Microsoft.Win32.OpenFileDialog { Title = "Select ONENOTE.EXE", Filter = "OneNote executable|ONENOTE.EXE|Applications (*.exe)|*.exe" }; if (fd.ShowDialog(d) == true) oneNotePath.Text = fd.FileName; };
+        p.Children.Add(oneNotePath); p.Children.Add(oneNoteBrowse);
+        p.Children.Add(new TextBlock { Text = "If QuickGrid cannot detect either app automatically, browse to its .exe file here. The paths are saved on this PC.", Foreground = WpfBrushes.Gray, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
+
         var save = new WpfButton { Content = "Save settings", Padding = new Thickness(12), Margin = new Thickness(0, 18, 0, 0), Background = new SolidColorBrush(WpfColor.FromRgb(49, 93, 235)), Foreground = WpfBrushes.White };
         save.Click += (_, _) =>
         {
@@ -411,13 +523,16 @@ public partial class MainWindow : Window
                 System.Windows.MessageBox.Show("Choose grid dimensions from 1 to 15."); return;
             }
             if (!TryParseHotkey(hotkey.Text, out _, out _)) { System.Windows.MessageBox.Show("Choose a valid key combination with at least one modifier."); return; }
+            if (!string.IsNullOrWhiteSpace(telegramPath.Text) && !File.Exists(telegramPath.Text)) { System.Windows.MessageBox.Show("The Telegram executable path does not exist."); return; }
+            if (!string.IsNullOrWhiteSpace(oneNotePath.Text) && !File.Exists(oneNotePath.Text)) { System.Windows.MessageBox.Show("The OneNote executable path does not exist."); return; }
             _settings.Rows = r; _settings.Columns = c; _settings.Browser = browser.SelectedItem?.ToString() ?? "Default"; _settings.Hotkey = hotkey.Text;
+            _settings.TelegramExePath = telegramPath.Text.Trim(); _settings.OneNoteExePath = oneNotePath.Text.Trim();
             SettingsStore.Save(_settings); BuildGrid();
             bool registered = ApplyHotkey(false);
             d.Close();
             if (!registered) System.Windows.MessageBox.Show($"QuickGrid saved the setting, but couldn't register {_settings.Hotkey}. It may already be in use. Reopen Settings to choose another combination.", "QuickGrid");
         };
-        p.Children.Add(save); d.Content = p; d.ShowDialog();
+        p.Children.Add(save); d.Content = new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; d.ShowDialog();
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
